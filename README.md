@@ -1,6 +1,10 @@
 # RPS: Zero Gravity
 
-A local 3D rock-paper-scissors game built with Three.js and TypeScript.
+**▶ Try the game online: <https://threed-rock-paper-scissors.onrender.com/>**
+
+No installation needed: open the link in a desktop browser with a keyboard and mouse, choose your form and press **Start game**.
+
+A 3D rock-paper-scissors game built with Three.js and TypeScript.
 
 ## Run
 
