@@ -27,8 +27,15 @@ The `dist/` directory is a static build and can be hosted by any static file ser
 - **Space**: move up
 - **Shift**: move down
 - **Mouse**: look around
+- **1 / 2 / 3**: shift into Rock / Paper / Scissors (main row or numpad)
 - **P**: pause
 - **Esc**: stop the match and release the mouse
+
+## Form shifting
+
+You can temporarily change your own form during a match. The shifted form lasts for the cooldown set in the start menu (1–30 seconds, default 8), shown as a countdown at the top of the screen. You cannot shift again while it runs; when it ends you return to your original form. The countdown does not run while the game is paused. Each match allows a limited number of shifts, also set in the start menu (1–20, default 5); returning to your original form does not use one.
+
+The goal stays your **original** form: all bots must match it, whatever form you currently have. The player is defeated by the predator of the **current** form. Shifting lets you recreate a form that has died out, for example by becoming Scissors and converting a Paper bot.
 
 ## Bot movement
 
@@ -39,7 +46,7 @@ Bots use one shared predator/prey steering behavior regardless of role:
 - The player is also detected as a predator or prey based on the bot's role.
 - The start-menu **Prey-chase intensity** control scales 1–5; it does not change the underlying rules or give any role a special ability.
 
-Rock beats scissors, scissors beat paper, and paper beats rock. A collision converts the loser to the winner's form. Win by converting every bot to your original form. Lose immediately if a bot converts you.
+Rock beats scissors, scissors beat paper, and paper beats rock. A collision converts the loser to the winner's form. Win when every bot has your original form. Lose immediately if a bot converts you.
 
 ## Architecture
 

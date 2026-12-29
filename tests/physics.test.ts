@@ -21,6 +21,8 @@ const config: GameConfig = {
   playerSpeed: 3,
   botSpeed: 3,
   chaseIntensity: 3,
+  shiftCooldown: 8,
+  shiftLimit: 5,
 };
 
 describe('physics', () => {
@@ -37,6 +39,58 @@ describe('physics', () => {
     const predatorWorld = new PhysicsWorld([fleeingRock, paper], config);
     predatorWorld.step(1 / 120, () => {}, () => {});
     expect(fleeingRock.velocity.x).toBeLessThan(0);
+  });
+
+  it('keeps a shifted form until the cooldown ends, then restores the original', () => {
+    const player = character(0, 'rock', [0, 0, 0], true);
+    const bot = character(1, 'paper', [15, 0, 0]);
+    const world = new PhysicsWorld([player, bot], { ...config, shiftCooldown: 1 });
+
+    expect(world.shiftPlayer('rock')).toBe(false);
+    expect(world.shiftPlayer('scissors')).toBe(true);
+    for (let i = 0; i < 119; i++) world.step(1 / 120, () => {}, () => {});
+    expect(world.shiftPlayer('paper')).toBe(false);
+    expect(player.role).toBe('scissors');
+    world.step(1 / 120, () => {}, () => {});
+    expect(player.role).toBe('rock');
+    expect(world.shiftPlayer('paper')).toBe(true);
+  });
+
+  it('refuses shifts once the per-match limit is used up', () => {
+    const player = character(0, 'rock', [0, 0, 0], true);
+    const bot = character(1, 'paper', [15, 0, 0]);
+    const world = new PhysicsWorld([player, bot], { ...config, shiftCooldown: 1, shiftLimit: 1 });
+
+    expect(world.shiftPlayer('scissors')).toBe(true);
+    for (let i = 0; i < 120; i++) world.step(1 / 120, () => {}, () => {});
+    expect(player.role).toBe('rock');
+    expect(world.shiftsRemaining).toBe(0);
+    expect(world.shiftPlayer('paper')).toBe(false);
+  });
+
+  it('applies a shifted form to a bot already in contact', () => {
+    const player = character(0, 'rock', [0, 0, 0], true);
+    const bot = character(1, 'rock', [1.5, 0, 0]);
+    const other = character(2, 'paper', [10, 10, 10]);
+    const world = new PhysicsWorld([player, bot, other], config);
+    world.step(1 / 120, () => {}, () => {});
+    world.shiftPlayer('paper');
+    // A tiny step keeps the bodies overlapping before the bot can drift away.
+    world.step(1e-4, () => {}, () => {});
+    expect(bot.role).toBe('paper');
+  });
+
+  it('wins only when bots match the original form, not the shifted one', () => {
+    const player = character(0, 'rock', [0, 0, 0], true);
+    const bot = character(1, 'paper', [10, 10, 10]);
+    let wins = 0;
+    const world = new PhysicsWorld([player, bot], config);
+    world.shiftPlayer('paper');
+    world.step(1 / 120, () => {}, () => wins++);
+    expect(wins).toBe(0);
+    bot.role = 'rock';
+    world.step(1 / 120, () => {}, () => wins++);
+    expect(wins).toBe(1);
   });
 
   it('reflects all six wall planes', () => {

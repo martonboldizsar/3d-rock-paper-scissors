@@ -18,6 +18,8 @@ describe('spawning', () => {
     playerSpeed: 3,
     botSpeed: 3,
     chaseIntensity: 3,
+    shiftCooldown: 8,
+    shiftLimit: 5,
   };
 
   it('creates exactly N+1 entities', () => {

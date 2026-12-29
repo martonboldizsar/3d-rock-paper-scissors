@@ -133,6 +133,30 @@ input[type="range"] { width: 100%; accent-color: #64dce7; }
   font-size: 13px;
 }
 
+.shift-timer {
+  position: absolute;
+  z-index: 6;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(260px, calc(100% - 24px));
+  padding: 8px 16px 14px;
+  border: 2px solid #64dce7;
+  border-radius: 14px;
+  background: rgba(7, 11, 21, 0.88);
+  color: #eef3ff;
+  text-align: center;
+  pointer-events: none;
+}
+.shift-timer[hidden] { display: none; }
+.shift-timer strong { display: block; font-size: 56px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.shift-timer span { display: block; font-weight: 700; }
+.shift-timer-track { height: 8px; margin-top: 8px; border-radius: 4px; background: #25304a; overflow: hidden; }
+.shift-timer-bar { height: 100%; background: #64dce7; }
+.shift-timer.ending { border-color: #ff6b6b; }
+.shift-timer.ending strong { color: #ff6b6b; }
+.shift-timer.ending .shift-timer-bar { background: #ff6b6b; }
+
 .modal-backdrop {
   position: absolute;
   z-index: 20;

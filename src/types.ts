@@ -19,6 +19,8 @@ export interface GameConfig {
   playerSpeed: SpeedLevel;
   botSpeed: SpeedLevel;
   chaseIntensity: SpeedLevel;
+  shiftCooldown: number;
+  shiftLimit: number;
 }
 
 export interface Character {

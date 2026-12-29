@@ -1,3 +1,5 @@
+import { SHIFT_KEYS } from '../config';
+
 export class Keyboard {
   readonly held = new Set<string>();
   private readonly down = new Set<string>();
@@ -7,7 +9,7 @@ export class Keyboard {
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyP', 'Escape'].includes(event.code)) {
         event.preventDefault();
       }
-      if (event.code === 'KeyP' || event.code === 'Escape') {
+      if (event.code === 'KeyP' || event.code === 'Escape' || event.code in SHIFT_KEYS) {
         if (!this.down.has(event.code)) onAction(event.code);
       }
       this.down.add(event.code);

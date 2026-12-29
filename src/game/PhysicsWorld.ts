@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { arenaHalfExtent } from './spawn';
 import { resolveCollision, roleBeats, rolePredator } from './rules';
 import { BOT_SPEEDS, CHASE_ACCELERATION, CHASE_DETECTION_RANGE } from '../config';
-import type { Character, GameConfig } from '../types';
+import type { Character, GameConfig, Role } from '../types';
 
 export class PhysicsWorld {
   readonly characters: Character[];
@@ -10,17 +10,64 @@ export class PhysicsWorld {
   private readonly half: number;
   private readonly chaseAcceleration: number;
   private readonly botBaseSpeed: number;
+  private readonly goalRole: Role;
+  private readonly shiftCooldown: number;
+  private cooldownRemaining = 0;
+  private shiftsLeft: number;
   private terminated = false;
 
   constructor(characters: Character[], config: GameConfig) {
     this.characters = characters;
+    this.goalRole = config.playerRole;
+    this.shiftCooldown = config.shiftCooldown;
+    this.shiftsLeft = config.shiftLimit;
     this.half = arenaHalfExtent(config.arenaSize);
     this.chaseAcceleration = CHASE_ACCELERATION[config.chaseIntensity];
     this.botBaseSpeed = BOT_SPEEDS[config.botSpeed];
   }
 
+  get shiftCooldownRemaining(): number {
+    return this.cooldownRemaining;
+  }
+
+  get shiftsRemaining(): number {
+    return this.shiftsLeft;
+  }
+
+  shiftPlayer(role: Role): boolean {
+    const player = this.characters.find((character) => character.isPlayer);
+    if (!player || this.terminated || this.cooldownRemaining > 0 || this.shiftsLeft === 0 || player.role === role) {
+      return false;
+    }
+    this.setPlayerForm(player, role);
+    this.cooldownRemaining = this.shiftCooldown;
+    this.shiftsLeft--;
+    return true;
+  }
+
+  private setPlayerForm(player: Character, role: Role): void {
+    player.role = role;
+
+    // Anyone already touching the player must be matched against the new form.
+    for (const key of this.contacts) {
+      if (key.split(':').includes(String(player.id))) this.contacts.delete(key);
+    }
+  }
+
+  private tickShiftTimer(dt: number): void {
+    if (this.cooldownRemaining === 0) return;
+    const remaining = this.cooldownRemaining - dt;
+    this.cooldownRemaining = remaining > 1e-9 ? remaining : 0;
+    if (this.cooldownRemaining > 0) return;
+
+    const player = this.characters.find((character) => character.isPlayer);
+    if (player) this.setPlayerForm(player, this.goalRole);
+  }
+
   step(dt: number, onPlayerLoss: () => void, onWin: () => void): void {
     if (this.terminated) return;
+
+    this.tickShiftTimer(dt);
 
     for (const character of this.characters) {
       if (!character.isPlayer) this.applyPreyChasing(character, dt);
@@ -66,15 +113,12 @@ export class PhysicsWorld {
 
     for (const character of this.characters) this.resolveWall(character);
     if (!this.terminated) {
-      const player = this.characters.find((character) => character.isPlayer);
-      if (player) {
-        const botsMatch = this.characters
-          .filter((character) => !character.isPlayer)
-          .every((character) => character.role === player.role);
-        if (botsMatch) {
-          this.terminated = true;
-          onWin();
-        }
+      const botsMatch = this.characters
+        .filter((character) => !character.isPlayer)
+        .every((character) => character.role === this.goalRole);
+      if (botsMatch) {
+        this.terminated = true;
+        onWin();
       }
     }
   }

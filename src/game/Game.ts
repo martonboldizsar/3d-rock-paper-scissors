@@ -1,4 +1,5 @@
-import { FIXED_TIMESTEP, ROLE_NAMES, validateConfig } from '../config';
+import { FIXED_TIMESTEP, ROLE_NAMES, SHIFT_KEYS, validateConfig } from '../config';
+import { roleBeats } from './rules';
 import type { Character, GameConfig, MatchState } from '../types';
 import { PhysicsWorld } from './PhysicsWorld';
 import { PlayerController } from './PlayerController';
@@ -32,13 +33,15 @@ export class Game {
   ) {
     const hudRoot = document.querySelector<HTMLElement>('#hud');
     const modalRoot = document.querySelector<HTMLElement>('#modal-root');
-    if (!hudRoot || !modalRoot) throw new Error('Game overlay containers are missing.');
-    this.hud = new Hud(hudRoot);
+    const timerRoot = document.querySelector<HTMLElement>('#shift-timer');
+    if (!hudRoot || !modalRoot || !timerRoot) throw new Error('Game overlay containers are missing.');
+    this.hud = new Hud(hudRoot, timerRoot);
     this.modal = new MatchModal(modalRoot);
     this.pointerLock = new PointerLock(scene.renderer.domElement);
     this.keyboard = new Keyboard((code) => {
       if (code === 'KeyP' && this.state === 'playing') this.pause();
       if (code === 'Escape' && this.state === 'playing') this.pause();
+      if (code in SHIFT_KEYS && this.state === 'playing') this.shiftForm(SHIFT_KEYS[code]);
     });
 
     this.pointerLock.onChange((owned) => {
@@ -112,7 +115,7 @@ export class Game {
     this.accumulator = 0;
     this.scene.rebuildArena(config.arenaSize);
     this.scene.syncCharacters(this.characters);
-    this.hud.update(this.characters, config.playerRole);
+    this.hud.update(this.characters, config.playerRole, 0, config.shiftCooldown, config.shiftLimit);
     this.hud.setVisible(true);
     this.menuRoot.hidden = true;
     this.state = 'starting';
@@ -190,8 +193,23 @@ export class Game {
       () => this.enterResult(true),
     );
     this.elapsedActive += dt;
+    this.refreshView();
+  }
+
+  private shiftForm(role: Character['role']): void {
+    if (this.physics?.shiftPlayer(role)) this.refreshView();
+  }
+
+  private refreshView(): void {
+    if (!this.physics || !this.config || !this.originalPlayerRole) return;
     this.scene.syncCharacters(this.characters);
-    this.hud.update(this.characters, this.originalPlayerRole);
+    this.hud.update(
+      this.characters,
+      this.originalPlayerRole,
+      this.physics.shiftCooldownRemaining,
+      this.config.shiftCooldown,
+      this.physics.shiftsRemaining,
+    );
   }
 
   private updateCamera(dt: number): void {
@@ -213,12 +231,10 @@ export class Game {
     const player = this.characters.find((character) => character.isPlayer);
     const counts = getPopulation(this.characters);
     const botCount = this.characters.length - 1;
-    const defeatedBy = player && player.role !== this.originalPlayerRole
-      ? ROLE_NAMES[player.role]
-      : 'an opponent';
-    const explanation = won
+    // On a loss the player already carries the winner's form.
+    const explanation = won || !player
       ? `All ${botCount} bots converted to ${ROLE_NAMES[this.originalPlayerRole!]}.`
-      : `${defeatedBy} defeated you by converting your original ${ROLE_NAMES[this.originalPlayerRole!]}.`;
+      : `${ROLE_NAMES[player.role]} defeated you while you were ${ROLE_NAMES[roleBeats(player.role)]}.`;
     this.modal.showResult(
       won,
       ROLE_NAMES[this.originalPlayerRole!],

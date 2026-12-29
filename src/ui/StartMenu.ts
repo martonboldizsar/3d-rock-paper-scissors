@@ -1,4 +1,11 @@
-import { BOT_LIMIT, ROLE_NAMES } from '../config';
+import {
+  BOT_LIMIT,
+  ROLE_NAMES,
+  SHIFT_COOLDOWN_MAX,
+  SHIFT_COOLDOWN_MIN,
+  SHIFT_LIMIT_MAX,
+  SHIFT_LIMIT_MIN,
+} from '../config';
 import type { ArenaSize, GameConfig, Role, SpeedLevel } from '../types';
 
 interface StartMenuOptions {
@@ -65,6 +72,16 @@ export class StartMenu {
             ${this.speedControl('playerSpeed', 'Player speed')}
             ${this.speedControl('botSpeed', 'Bot speed')}
             ${this.speedControl('chaseIntensity', 'Prey-chase intensity')}
+
+            <label class="setting">
+              <span><strong>Form-shift cooldown</strong><output id="shift-cooldown-output">${this.config.shiftCooldown} s</output></span>
+              <input id="shift-cooldown" name="shiftCooldown" type="range" min="${SHIFT_COOLDOWN_MIN}" max="${SHIFT_COOLDOWN_MAX}" step="1" value="${this.config.shiftCooldown}">
+            </label>
+
+            <label class="setting">
+              <span><strong>Form shifts per match</strong><output id="shift-limit-output">${this.config.shiftLimit}</output></span>
+              <input id="shift-limit" name="shiftLimit" type="range" min="${SHIFT_LIMIT_MIN}" max="${SHIFT_LIMIT_MAX}" step="1" value="${this.config.shiftLimit}">
+            </label>
           </div>
 
           <p class="speed-note">1 = slowest · 5 = fastest</p>
@@ -73,6 +90,7 @@ export class StartMenu {
             <summary>Game rules</summary>
             <p>Choose Rock, Paper or Scissors. Rock beats Scissors, Scissors beats Paper, and Paper beats Rock. When two characters collide, the losing character becomes the winning form.</p>
             <p>Avoid the form that defeats yours. You win when every bot becomes your original form; you lose instantly if an opponent converts you. There is no gravity.</p>
+            <p>Press 1 (Rock), 2 (Paper) or 3 (Scissors) to shift your own form. When the cooldown countdown ends, you return to your original form, which stays your goal. You have a limited number of shifts per match.</p>
             <p>Use WASD, Space and Shift to move, your mouse to look around, and P or Esc to pause.</p>
           </details>
 
@@ -107,8 +125,9 @@ export class StartMenu {
       input.addEventListener('change', () => this.readConfig());
     });
 
-    const botCount = this.root.querySelector<HTMLInputElement>('#bot-count');
-    botCount?.addEventListener('input', () => this.readConfig());
+    this.root.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((input) => {
+      input.addEventListener('input', () => this.readConfig());
+    });
 
     this.root.querySelector<HTMLFormElement>('#start-form')?.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -135,12 +154,16 @@ export class StartMenu {
       playerSpeed: Number(data.get('playerSpeed')) as SpeedLevel,
       botSpeed: Number(data.get('botSpeed')) as SpeedLevel,
       chaseIntensity: Number(data.get('chaseIntensity')) as SpeedLevel,
+      shiftCooldown: Number(data.get('shiftCooldown')),
+      shiftLimit: Number(data.get('shiftLimit')),
     };
 
     this.root.querySelector('#bot-count-output')!.textContent = String(this.config.botCount);
     this.root.querySelector('#playerSpeed-output')!.textContent = String(this.config.playerSpeed);
     this.root.querySelector('#botSpeed-output')!.textContent = String(this.config.botSpeed);
     this.root.querySelector('#chaseIntensity-output')!.textContent = String(this.config.chaseIntensity);
+    this.root.querySelector('#shift-cooldown-output')!.textContent = `${this.config.shiftCooldown} s`;
+    this.root.querySelector('#shift-limit-output')!.textContent = String(this.config.shiftLimit);
 
     this.root.querySelectorAll('.role-card').forEach((card) => {
       const input = card.querySelector<HTMLInputElement>('input');

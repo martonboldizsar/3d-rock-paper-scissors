@@ -7,6 +7,22 @@ export const DEFAULT_CONFIG: GameConfig = {
   playerSpeed: 3,
   botSpeed: 3,
   chaseIntensity: 3,
+  shiftCooldown: 8,
+  shiftLimit: 5,
+};
+
+export const SHIFT_COOLDOWN_MIN = 1;
+export const SHIFT_COOLDOWN_MAX = 30;
+export const SHIFT_LIMIT_MIN = 1;
+export const SHIFT_LIMIT_MAX = 20;
+
+export const SHIFT_KEYS: Record<string, Role> = {
+  Digit1: 'rock',
+  Digit2: 'paper',
+  Digit3: 'scissors',
+  Numpad1: 'rock',
+  Numpad2: 'paper',
+  Numpad3: 'scissors',
 };
 
 export const ARENA_SIZES: Record<ArenaSize, number> = {
@@ -87,6 +103,29 @@ export function validateConfig(value: unknown): GameConfig {
   if (!isValidSpeed(candidate.chaseIntensity)) {
     throw new Error('Prey-chase intensity must be between 1 and 5.');
   }
+  const shiftCooldown = candidate.shiftCooldown;
+  if (
+    typeof shiftCooldown !== 'number'
+    || !Number.isInteger(shiftCooldown)
+    || shiftCooldown < SHIFT_COOLDOWN_MIN
+    || shiftCooldown > SHIFT_COOLDOWN_MAX
+  ) {
+    throw new Error(
+      `Shift cooldown must be a whole number from ${SHIFT_COOLDOWN_MIN} to ${SHIFT_COOLDOWN_MAX} seconds.`,
+    );
+  }
+
+  const shiftLimit = candidate.shiftLimit;
+  if (
+    typeof shiftLimit !== 'number'
+    || !Number.isInteger(shiftLimit)
+    || shiftLimit < SHIFT_LIMIT_MIN
+    || shiftLimit > SHIFT_LIMIT_MAX
+  ) {
+    throw new Error(
+      `Form shifts must be a whole number from ${SHIFT_LIMIT_MIN} to ${SHIFT_LIMIT_MAX}.`,
+    );
+  }
 
   return {
     playerRole: candidate.playerRole as Role,
@@ -95,6 +134,8 @@ export function validateConfig(value: unknown): GameConfig {
     playerSpeed: candidate.playerSpeed as SpeedLevel,
     botSpeed: candidate.botSpeed as SpeedLevel,
     chaseIntensity: candidate.chaseIntensity as SpeedLevel,
+    shiftCooldown,
+    shiftLimit,
   };
 }
 
