@@ -64,6 +64,7 @@ export class StartMenu {
 
             ${this.speedControl('playerSpeed', 'Player speed')}
             ${this.speedControl('botSpeed', 'Bot speed')}
+            ${this.speedControl('chaseIntensity', 'Prey-chase intensity')}
           </div>
 
           <p class="speed-note">1 = slowest · 5 = fastest</p>
@@ -84,7 +85,10 @@ export class StartMenu {
     this.bind();
   }
 
-  private speedControl(name: 'playerSpeed' | 'botSpeed', label: string): string {
+  private speedControl(
+    name: 'playerSpeed' | 'botSpeed' | 'chaseIntensity',
+    label: string,
+  ): string {
     const current = this.config[name];
     return `
       <fieldset class="setting">
@@ -130,11 +134,13 @@ export class StartMenu {
       arenaSize: data.get('arenaSize') as ArenaSize,
       playerSpeed: Number(data.get('playerSpeed')) as SpeedLevel,
       botSpeed: Number(data.get('botSpeed')) as SpeedLevel,
+      chaseIntensity: Number(data.get('chaseIntensity')) as SpeedLevel,
     };
 
     this.root.querySelector('#bot-count-output')!.textContent = String(this.config.botCount);
     this.root.querySelector('#playerSpeed-output')!.textContent = String(this.config.playerSpeed);
     this.root.querySelector('#botSpeed-output')!.textContent = String(this.config.botSpeed);
+    this.root.querySelector('#chaseIntensity-output')!.textContent = String(this.config.chaseIntensity);
 
     this.root.querySelectorAll('.role-card').forEach((card) => {
       const input = card.querySelector<HTMLInputElement>('input');

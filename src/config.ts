@@ -6,6 +6,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   arenaSize: 'medium',
   playerSpeed: 3,
   botSpeed: 3,
+  chaseIntensity: 3,
 };
 
 export const ARENA_SIZES: Record<ArenaSize, number> = {
@@ -29,6 +30,16 @@ export const BOT_SPEEDS: Record<SpeedLevel, number> = {
   4: 11,
   5: 15,
 };
+
+export const CHASE_ACCELERATION: Record<SpeedLevel, number> = {
+  1: 2,
+  2: 3.5,
+  3: 5,
+  4: 7,
+  5: 9,
+};
+
+export const CHASE_DETECTION_RANGE = 22;
 
 export const CHARACTER_RADIUS = 1;
 export const FIXED_TIMESTEP = 1 / 120;
@@ -73,6 +84,9 @@ export function validateConfig(value: unknown): GameConfig {
   if (!isValidSpeed(candidate.botSpeed)) {
     throw new Error('Bot speed must be between 1 and 5.');
   }
+  if (!isValidSpeed(candidate.chaseIntensity)) {
+    throw new Error('Prey-chase intensity must be between 1 and 5.');
+  }
 
   return {
     playerRole: candidate.playerRole as Role,
@@ -80,6 +94,7 @@ export function validateConfig(value: unknown): GameConfig {
     arenaSize: candidate.arenaSize as ArenaSize,
     playerSpeed: candidate.playerSpeed as SpeedLevel,
     botSpeed: candidate.botSpeed as SpeedLevel,
+    chaseIntensity: candidate.chaseIntensity as SpeedLevel,
   };
 }
 

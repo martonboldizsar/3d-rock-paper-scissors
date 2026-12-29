@@ -20,9 +20,25 @@ const config: GameConfig = {
   arenaSize: 'small',
   playerSpeed: 3,
   botSpeed: 3,
+  chaseIntensity: 3,
 };
 
 describe('physics', () => {
+  it('chases prey and flees predators with role-neutral shared behavior', () => {
+    const rock = character(1, 'rock', [0, 0, 0]);
+    const scissors = character(2, 'scissors', [5, 0, 0]);
+    const world = new PhysicsWorld([rock, scissors], config);
+    world.step(1 / 120, () => {}, () => {});
+    expect(rock.velocity.x).toBeGreaterThan(0);
+    expect(scissors.velocity.x).toBeGreaterThan(0);
+
+    const paper = character(3, 'paper', [4, 0, 0]);
+    const fleeingRock = character(4, 'rock', [0, 0, 0]);
+    const predatorWorld = new PhysicsWorld([fleeingRock, paper], config);
+    predatorWorld.step(1 / 120, () => {}, () => {});
+    expect(fleeingRock.velocity.x).toBeLessThan(0);
+  });
+
   it('reflects all six wall planes', () => {
     const wallCharacter = character(1, 'rock', [17.2, 17.2, 17.2]);
     wallCharacter.velocity.set(5, 5, 5);

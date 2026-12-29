@@ -15,6 +15,12 @@ export function resolveCollision(a: Role, b: Role): [Role, Role] {
 }
 
 export function roleBeats(role: Role): Role {
+  if (role === 'rock') return 'scissors';
+  if (role === 'paper') return 'rock';
+  return 'paper';
+}
+
+export function rolePredator(role: Role): Role {
   if (role === 'rock') return 'paper';
   if (role === 'paper') return 'scissors';
   return 'rock';

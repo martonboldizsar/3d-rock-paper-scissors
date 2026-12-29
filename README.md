@@ -30,6 +30,15 @@ The `dist/` directory is a static build and can be hosted by any static file ser
 - **P**: pause
 - **Esc**: stop the match and release the mouse
 
+## Bot movement
+
+Bots use one shared predator/prey steering behavior regardless of role:
+
+- Each bot pursues the role it beats.
+- Each bot flees the role that beats it.
+- The player is also detected as a predator or prey based on the bot's role.
+- The start-menu **Prey-chase intensity** control scales 1–5; it does not change the underlying rules or give any role a special ability.
+
 Rock beats scissors, scissors beat paper, and paper beats rock. A collision converts the loser to the winner's form. Win by converting every bot to your original form. Lose immediately if a bot converts you.
 
 ## Architecture

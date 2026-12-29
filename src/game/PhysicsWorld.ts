@@ -1,23 +1,29 @@
 import { Vector3 } from 'three';
 import { arenaHalfExtent } from './spawn';
-import { resolveCollision } from './rules';
+import { resolveCollision, roleBeats, rolePredator } from './rules';
+import { BOT_SPEEDS, CHASE_ACCELERATION, CHASE_DETECTION_RANGE } from '../config';
 import type { Character, GameConfig } from '../types';
 
 export class PhysicsWorld {
   readonly characters: Character[];
   private readonly contacts = new Set<string>();
   private readonly half: number;
+  private readonly chaseAcceleration: number;
+  private readonly botBaseSpeed: number;
   private terminated = false;
 
   constructor(characters: Character[], config: GameConfig) {
     this.characters = characters;
     this.half = arenaHalfExtent(config.arenaSize);
+    this.chaseAcceleration = CHASE_ACCELERATION[config.chaseIntensity];
+    this.botBaseSpeed = BOT_SPEEDS[config.botSpeed];
   }
 
   step(dt: number, onPlayerLoss: () => void, onWin: () => void): void {
     if (this.terminated) return;
 
     for (const character of this.characters) {
+      if (!character.isPlayer) this.applyPreyChasing(character, dt);
       character.position.addScaledVector(character.velocity, dt);
       this.resolveWall(character);
     }
@@ -131,6 +137,48 @@ export class PhysicsWorld {
         if (character.velocity[axis] < 0) character.velocity[axis] *= -1;
       }
     }
+  }
+
+  private applyPreyChasing(character: Character, dt: number): void {
+    const preyRole = roleBeats(character.role);
+    const predatorRole = rolePredator(character.role);
+    let nearestPrey: Character | null = null;
+    let nearestPredator: Character | null = null;
+    let preyDistance = CHASE_DETECTION_RANGE;
+    let predatorDistance = CHASE_DETECTION_RANGE;
+
+    for (const other of this.characters) {
+      if (other === character) continue;
+      const distance = character.position.distanceTo(other.position);
+      if (distance >= CHASE_DETECTION_RANGE) continue;
+
+      if (other.role === preyRole && distance < preyDistance) {
+        nearestPrey = other;
+        preyDistance = distance;
+      }
+      if (other.role === predatorRole && distance < predatorDistance) {
+        nearestPredator = other;
+        predatorDistance = distance;
+      }
+    }
+
+    const steering = new Vector3();
+    if (nearestPrey) {
+      steering.subVectors(nearestPrey.position, character.position);
+      if (steering.lengthSq() > 1e-8) steering.normalize();
+    }
+    if (nearestPredator) {
+      const escape = new Vector3().subVectors(character.position, nearestPredator.position);
+      if (escape.lengthSq() > 1e-8) {
+        escape.normalize();
+        steering.add(escape.multiplyScalar(1.15));
+      }
+    }
+    if (steering.lengthSq() < 1e-8) return;
+
+    steering.normalize().multiplyScalar(this.botBaseSpeed);
+    const blend = 1 - Math.exp(-this.chaseAcceleration * dt);
+    character.velocity.lerp(steering, blend);
   }
 }
 

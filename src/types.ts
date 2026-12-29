@@ -18,6 +18,7 @@ export interface GameConfig {
   arenaSize: ArenaSize;
   playerSpeed: SpeedLevel;
   botSpeed: SpeedLevel;
+  chaseIntensity: SpeedLevel;
 }
 
 export interface Character {

@@ -17,6 +17,7 @@ describe('spawning', () => {
     arenaSize: 'small',
     playerSpeed: 3,
     botSpeed: 3,
+    chaseIntensity: 3,
   };
 
   it('creates exactly N+1 entities', () => {
